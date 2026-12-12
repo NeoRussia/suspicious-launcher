@@ -55,6 +55,10 @@ public final class Patcher {
             "https://github.com/ndellagrotte/Demonica/releases/download/v0.9.1/Demonica-0.9.1.jar";
     public static final String DEMONICA_SHA256 =
             "3855237cf837ae395a43a546bd24d1e6d7d4328666ab4b73cf7347530e93bd26";
+    /** The companion mod, shipped inside the patch data so it travels with the shader. */
+    public static final String COMPANION = "goog-companion.jar";
+    public static final String COMPANION_PREFIX = "goog-companion-";
+
     /** The two shippable resource packs, fetched and enabled separately. */
     public static final String PACK_BASE = "Suspicious Speculars.zip";
     public static final String PACK_ADDON = "Suspicious Speculars - Eclipse Addon.zip";
@@ -101,6 +105,8 @@ public final class Patcher {
     private final Path gameDir;
     private final Path dataDir;
     private boolean late;
+    /** Set when this run wrote the companion jar, which only a restart can load. */
+    private boolean companionInstalled;
     private boolean force;
     private boolean dryRun;
     /** The patch data identity the shader on disk was patched with, or null when it was not patched this run. */
@@ -247,7 +253,8 @@ public final class Patcher {
 
     /** True when this run produced a shader that only a restart can pick up. */
     public boolean needsRestart() {
-        return late && !dryRun && (INSTALLED.equals(status) || PACKS_MISSING.equals(status));
+        return late && !dryRun
+                && (INSTALLED.equals(status) || PACKS_MISSING.equals(status) || companionInstalled);
     }
 
     private void say(String text) {
@@ -384,11 +391,13 @@ public final class Patcher {
             say("warning: " + blocker);
         }
 
+        installCompanion();
+
         if (!dryRun) {
             if (!shaderCurrent) writeShaderSelection(shaderProps);
             boolean changed = !shaderCurrent || packsInstalled > 0;
             String newStatus = !packsOk ? PACKS_MISSING
-                    : (late && (updateAvailable || !shaderCurrent) ? RESTART_REQUIRED
+                    : (late && (updateAvailable || !shaderCurrent || companionInstalled) ? RESTART_REQUIRED
                     : (updateAvailable ? PACKS_UPDATE : (changed ? INSTALLED : CURRENT)));
             setStatus(newStatus, blocker == null ? "" : blocker);
             writeState(stateFile, base, target);
@@ -415,6 +424,52 @@ public final class Patcher {
             }
         }
         finish();
+    }
+
+    /**
+     * Installs the companion mod from the patch data into {@code mods/}.
+     *
+     * <p>The companion exists only to feed this shader pack - it submits floodfill markers for
+     * lights the terrain pass cannot see - so it ships inside the patch data rather than in a
+     * launcher release, and travels with every shader update. A patch bundle without
+     * {@code companion/goog-companion.jar} is skipped, so older data cannot break an install.
+     *
+     * <p>One jar only: Forge would load two copies of the same mod id. Older copies are deleted
+     * after the new one is in place, and the file name carries the first eight hex digits of its
+     * sha256 so an unchanged jar is never rewritten.
+     */
+    private void installCompanion() throws IOException {
+        Path source = dataDir.resolve("companion").resolve(COMPANION);
+        if (!Files.isRegularFile(source)) {
+            return;
+        }
+        String digest = sha256(source);
+        Path mods = gameDir.resolve("mods");
+        Path target = mods.resolve(COMPANION_PREFIX + digest.substring(0, 8) + ".jar");
+
+        if (Files.isRegularFile(target) && digest.equalsIgnoreCase(sha256(target))) {
+            return;
+        }
+        if (dryRun) {
+            say("companion: would install " + target.getFileName());
+            return;
+        }
+
+        Files.createDirectories(mods);
+        Path temp = mods.resolve(target.getFileName() + ".part");
+        Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        companionInstalled = true;
+        say("companion: installed " + target.getFileName());
+
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(mods, COMPANION_PREFIX + "*.jar")) {
+            for (Path other : stream) {
+                if (!other.getFileName().toString().equals(target.getFileName().toString())) {
+                    Files.deleteIfExists(other);
+                    say("companion: removed " + other.getFileName());
+                }
+            }
+        }
     }
 
     /**

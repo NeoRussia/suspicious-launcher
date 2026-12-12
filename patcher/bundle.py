@@ -144,6 +144,18 @@ def main():
     elif args.repo:
         print("published: skipped (%s does not exist; use --repo to point at the repository)" % args.repo)
 
+    # The companion mod is owned by the shader repository (companion/), because that is where every
+    # artefact the launcher fetches lives. Copy the published jar into the bundle so the two travel
+    # together; without the checkout the bundle simply has no companion and the launcher installs none.
+    companion = os.path.join(args.repo, "companion", "goog-companion.jar") if args.repo else ""
+    data_companion = os.path.join(DATA, "companion")
+    if companion and os.path.isfile(companion):
+        os.makedirs(data_companion, exist_ok=True)
+        shutil.copyfile(companion, os.path.join(data_companion, "goog-companion.jar"))
+        print("companion: %s  %s" % (os.path.getsize(companion), sha256(companion)[:16]))
+    else:
+        print("companion: none in %s (bundle ships without it)" % companion)
+
     names = []
     for root, dirs, files in os.walk(DATA):
         dirs[:] = [d for d in dirs if os.path.relpath(os.path.join(root, d), DATA) not in SKIP_DIRS]

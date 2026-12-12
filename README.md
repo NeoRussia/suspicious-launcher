@@ -29,9 +29,10 @@ shader change reaches an installed game without a release of this jar.
 
 | | |
 |---|---|
-| **Eclipse-SUSY** shader pack | A custom edit of Eclipse, patched at install time from the author's `e89e6c6` archive (24 line edits and 28 files built from that archive), with the pack's `SUSY` option profile applied: LPV on with coloured candles, a tuned light floor, bloom, no oversaturation |
+| **Eclipse-SUSY** shader pack | A custom edit of Eclipse, patched at install time from the author's `e89e6c6` archive (132 line edits over 28 files, 28 stock files copied and 458 added), with the pack's `SUSY` option profile applied: LPV on with coloured candles, a tuned light floor, bloom, no oversaturation |
 | **Suspicious Speculars** | The main resource pack: labPBR specular maps (`_s`) for GregTech and SUSY blocks and machines |
 | **Suspicious Speculars – Eclipse Addon** | Extra maps for blocks the main pack leaves alone |
+| **goog-companion** | Installed from the patch data into `mods/` as `goog-companion-<hash>.jar`; it feeds the shader pack the floodfill markers for lights the terrain pass cannot see (ProjectRed colours, held lamps, invisible light blocks). One copy only - an older jar is removed on update - and deleting `goog-companion-*.jar` opts out |
 | **Demonica `0.9.1`** | Fetched only when the instance has none - it is what runs shader packs on 1.12.2 Cleanroom. A fixed asset, SHA-256 verified; an existing Demonica is never replaced |
 
 Nothing is overwritten that the installer did not put there.
@@ -56,7 +57,7 @@ Afterwards:
 
 - **A pack release is offered, not applied behind your back.** The coremod compares the published
   `packs.txt` version with the installed one; when a newer release exists the window names it —
-  `update 2026-11-19.1 available` — with an **Update** button, and Continue relaunches into it.
+  `update 2026-12-12.5 available` — with an **Update** button, and Continue relaunches into it.
 - **A shader change arrives the same way.** The patch definition is published beside the packs as
   `patch\patch.txt`; each start compares its identity with what is installed, and a newer one is
   fetched and applied during that launch through the window, so the shader is never rebuilt
