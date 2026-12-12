@@ -21,14 +21,15 @@ apply plugin: 'net.minecraftforge.gradle.forge'
 // The base is bumped by hand when a runtime release is cut; the counter restarts whenever it changes.
 def baseFile = file('build.base')
 def buildNumberFile = file('build.number')
-String buildBase = '0.1.7pre'
+String buildBase = '0.1.7'
 if (!baseFile.exists() || baseFile.text.trim() != buildBase) {
     baseFile.text = buildBase
     buildNumberFile.text = '0'
 }
 int nextBuild = (buildNumberFile.exists() ? buildNumberFile.text.trim().toInteger() : 0) + 1
 
-version = "${buildBase}-${nextBuild}"
+// the first build of a base version is the release itself; later ones are pre-releases of the next
+version = nextBuild == 1 ? buildBase : "${buildBase}-${nextBuild}"
 group = 'suspiciousspeculars'
 archivesBaseName = 'suspicious-speculars'
 
