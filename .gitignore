@@ -10,6 +10,11 @@ dist/
 
 # the jar build.ps1 copies beside the sources
 launcher/suspicious-speculars-launcher.jar
+# development tooling: it stays in the working tree, like the GUI harness beside this repo, and
+# is not part of the product or of what builds it. The prelauncher jar inside is build output.
+/test/
+/prelauncher/
+/mod/test/
 
 # local test fixture (90 MB) and harness scratch
 test-instance/
