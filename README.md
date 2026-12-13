@@ -57,7 +57,7 @@ Afterwards:
 
 - **A pack release is offered, not applied behind your back.** The coremod compares the published
   `packs.txt` version with the installed one; when a newer release exists the window names it —
-  `update 2026-12-12.5 available` — with an **Update** button, and Continue relaunches into it.
+  `update 2026-12-12.6 available` — with an **Update** button, and Continue relaunches into it.
 - **A shader change arrives the same way.** The patch definition is published beside the packs as
   `patch\patch.txt`; each start compares its identity with what is installed, and a newer one is
   fetched and applied during that launch through the window, so the shader is never rebuilt

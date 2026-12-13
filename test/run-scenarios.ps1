@@ -28,7 +28,7 @@ $javac = "C:\Program Files\Zulu\zulu-8\bin\javac.exe"
 $cli = Join-Path $Root "prelauncher\suspicious-speculars-pre.jar"
 $data = Join-Path $Root "patcher\data"
 $baseZip = Join-Path $ShaderRoot "workspace\research\eclipse-base-e89e6c6.zip"
-$decoyZip = Join-Path $ShaderRoot "workspace\dist\Eclipse-skytest.zip"
+$decoyZip = Join-Path $ShaderRoot "dist\Eclipse-skytest.zip"
 $mc = $GameInstance
 $forgeBin = Join-Path $env:USERPROFILE ".gradle\caches\minecraft\net\minecraftforge\forge\1.12.2-14.23.5.2838\stable\39\forgeBin-1.12.2-14.23.5.2838.jar"
 $log4j = Join-Path $env:USERPROFILE ".gradle\caches\cleanroom_gradle\maven_downloader\org\apache\logging\log4j\log4j-api\2.8.1\log4j-api-2.8.1.jar"
@@ -333,7 +333,7 @@ Check "the shader is current again on the run after" ($out -match 'shader: curre
 
 # 18. the window's button must say what the state means: a complete instance is not a fresh one, and
 #     "Update" belongs to a newer pack release, not to any window that happens to open
-$launcherJar = Join-Path $Root "dist\suspicious-speculars-launcher.jar"
+$launcherJar = Join-Path $Root "..\dist\suspicious-speculars-launcher.jar"
 if (Test-Path $launcherJar) {
     $labelGame = Join-Path $Work "labelprobe-game"
     Remove-Item $labelGame -Recurse -Force -ErrorAction SilentlyContinue

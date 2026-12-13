@@ -90,9 +90,9 @@ processResources {
 // where SuspiciousCorePlugin looks before it decides to hand over.
 task copyLauncher {
     doLast {
-        def src = file('../dist/suspicious-speculars-launcher.jar')
+        def src = file(project.findProperty('launcherJar') ?: '../../dist/suspicious-speculars-launcher.jar')
         if (!src.exists()) {
-            throw new GradleException('build the launcher first: powershell -File launcher/build.ps1')
+            throw new GradleException('no launcher jar at ' + src + ' - build it (launcher/build.ps1, output lands in the project dist) or pass -PlauncherJar=<path>')
         }
         def dir = file("${buildDir}/resources/main/assets/suspiciousspeculars")
         dir.mkdirs()

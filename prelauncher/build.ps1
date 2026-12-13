@@ -2,7 +2,8 @@
 #
 #   powershell -File prelauncher\build.ps1
 #
-# Output: prelauncher\suspicious-speculars-pre.jar (committed; the scenario tests run it as the CLI).
+# Output: ..\dist\suspicious-speculars-pre.jar. The release step copies it to prelauncher\ in the
+# clone, which is committed because the scenario tests run it as the CLI.
 # It shares `core\` with the window and the mod, so it must be rebuilt whenever the patcher changes,
 # otherwise an old jar would apply patches with old rules - silently skipping operations it does not
 # understand.
@@ -17,7 +18,7 @@ $javac = Join-Path $jdk 'javac.exe'
 $jar = Join-Path $jdk 'jar.exe'
 $out = Join-Path $here 'out'
 $classes = Join-Path $out 'classes'
-$target = Join-Path $here 'suspicious-speculars-pre.jar'
+$target = Join-Path $root '..\dist\suspicious-speculars-pre.jar'
 
 if (-not (Test-Path $javac)) {
     throw "javac not found at $javac - set JAVA8_HOME to a JDK 8 installation"

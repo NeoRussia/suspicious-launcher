@@ -4,8 +4,7 @@
 #   powershell -File launcher\build.ps1            build, then run the pixel gate
 #   powershell -File launcher\build.ps1 -NoDiff    build only
 #
-# Output: dist\suspicious-speculars-launcher.jar and a copy beside the sources, matching the
-# location the patcher stages into the instance.
+# Output: ..\dist\suspicious-speculars-launcher.jar, the project's single dist folder.
 
 param([switch]$NoDiff)
 
@@ -21,7 +20,7 @@ $javac = Join-Path $jdk 'javac.exe'
 $jar = Join-Path $jdk 'jar.exe'
 $out = Join-Path $here 'out'
 $classes = Join-Path $out 'classes'
-$jarpath = Join-Path $root 'dist\suspicious-speculars-launcher.jar'
+$jarpath = Join-Path $root '..\dist\suspicious-speculars-launcher.jar'
 
 if (-not (Test-Path $javac)) {
     throw "javac not found at $javac - set JAVA8_HOME to a JDK 8 installation"
@@ -59,7 +58,6 @@ Remove-Item $jarpath -Force -ErrorAction SilentlyContinue
 & $jar cfe $jarpath suspiciousspeculars.launcher.Launcher -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed" }
 
-Copy-Item $jarpath (Join-Path $here 'suspicious-speculars-launcher.jar') -Force
 $size = (Get-Item $jarpath).Length
 $hash = (Get-FileHash $jarpath -Algorithm SHA256).Hash.Substring(0, 8)
 "launcher jar: {0:N0} B  {1}" -f $size, $hash
