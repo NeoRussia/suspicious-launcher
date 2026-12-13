@@ -519,7 +519,28 @@ public final class Launcher {
             });
             panel.onLink(new suspiciousspeculars.launcher.ui.PatcherWindow.LinkHandler() {
                 public void open(String url) {
+                    if ("skip:release".equals(url)) {
+                        skipAndContinue();
+                        return;
+                    }
                     if (!openLink(url)) System.err.println("could not open " + url);
+                }
+
+                /** Records this release as ignored, then hands the launch back like Continue. */
+                private void skipAndContinue() {
+                    try {
+                        Properties st = Patcher.loadState(Patcher.stateFile(gameDir));
+                        String id = st.getProperty("pendingRelease", "");
+                        if (!id.isEmpty()) {
+                            Patcher.skipRelease(gameDir, id);
+                            System.out.println("release: " + id + " skipped");
+                        }
+                    } catch (Throwable t) {
+                        System.err.println("could not record the skipped release: " + t);
+                    }
+                    handOff(game, gameDir, changed[0], dryRun, patchOnly, handBack);
+                    frame.dispose();
+                    System.exit(0);
                 }
             });
             panel.onAction(new Runnable() {
@@ -875,9 +896,13 @@ public final class Launcher {
     static void showPendingUpdate(suspiciousspeculars.launcher.ui.PatcherWindow panel, Path gameDir) {
         try {
             Properties state = Patcher.loadState(Patcher.stateFile(gameDir));
-            if (!"true".equals(state.getProperty("updateAvailable"))) return;
-            String version = state.getProperty("availableVersion", "");
-            if (!version.isEmpty()) panel.setUpdateAvailable(version);
+            if ("true".equals(state.getProperty("updateAvailable"))) {
+                String version = state.getProperty("availableVersion", "");
+                if (!version.isEmpty()) panel.setUpdateAvailable(version);
+            }
+            // the release the hand-over came for, so the band can offer to ignore that exact one
+            String pending = state.getProperty("pendingRelease", "");
+            if (!pending.isEmpty()) panel.setPendingRelease(pending);
         } catch (Throwable ignored) {
             // an unreadable state simply shows nothing; the run itself will say what it found
         }

@@ -87,6 +87,9 @@ public final class PatcherWindow extends JPanel {
 
     /** A newer pack release than what is installed, shown in the band and on the button. */
     private String updateVersion = "";
+
+    /** The release the window is offering, so the band can offer to skip exactly this one. */
+    private String pendingRelease = "";
     private boolean failed;
     /** Frame 26 of the GIF: the same installed look, but with its own "restart" wording. */
     private boolean gifDone;
@@ -175,6 +178,16 @@ public final class PatcherWindow extends JPanel {
      */
     public void setUpdateAvailable(String version) {
         updateVersion = version == null ? "" : version.trim();
+        repaint();
+    }
+
+    /**
+     * The release this window is offering, e.g. {@code 2026-12-12.6+76e24244}. When set, the band
+     * gains one link under the update line so the player can ignore exactly this release; the link is
+     * an action, not a URL, and the launcher decides what it does.
+     */
+    public void setPendingRelease(String id) {
+        pendingRelease = id == null ? "" : id.trim();
         repaint();
     }
 
@@ -564,6 +577,13 @@ public final class PatcherWindow extends JPanel {
         if (!updateVersion.isEmpty() && !complete) {
             // the release the hand-over came for: say what it is before anything else
             lines.addAll(wrap(new String[]{"", "update " + updateVersion + " available", null}));
+        }
+        // The band holds three lines and the third sits on the bar, so the skip link only joins a
+        // band that has room for it: with a prerequisite showing, the release offer is not actionable
+        // yet and the warning keeps the space.
+        if (!pendingRelease.isEmpty() && !complete && !failed && warnings.isEmpty()) {
+            // an action link, not a URL: the launcher writes this release into the ignore list
+            lines.add(new String[]{"skip this version", "", "skip:release"});
         }
         if (failed) {
             for (String[] m : messages) lines.addAll(wrap(m));

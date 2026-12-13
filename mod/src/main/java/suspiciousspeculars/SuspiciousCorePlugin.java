@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import suspiciousspeculars.patch.Patcher;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
@@ -118,30 +120,45 @@ public final class SuspiciousCorePlugin implements IFMLLoadingPlugin {
                     log.warn("state says " + status + " but " + missing + " is gone; handing over");
                 }
             }
-            // The patch itself changes between releases. A shader that still matches its recorded hash
-            // may have been patched from older data, so the release's shader edits have not arrived; the
-            // window is where a rebuild happens, so this earns a hand-over on this launch.
-            if (current && !dataVersion(dataDir).equals(state.getProperty("dataVersion"))) {
-                log.info("patch data changed since the shader was written; handing over");
-                current = false;
+            // One release = the pack version plus the patch data it carries. A change in either
+            // half is a new release, and an id in the ignore list suppresses exactly that one.
+            String installedVersion = state.getProperty("packVersion", "");
+            if (installedVersion.isEmpty()) installedVersion = state.getProperty("availableVersion", "");
+            String dataNow = dataVersion(dataDir);
+            boolean dataChanged = current && !dataNow.equals(state.getProperty("dataVersion"));
+            String published = (dataChanged || (current && !update && !requested))
+                    ? publishedVersion() : "";
+            String cached = state.getProperty("availableVersion", "");
+            String releaseVersion = !published.isEmpty() ? published
+                    : (!cached.isEmpty() ? cached : installedVersion);
+            boolean packNewer = !dataChanged && current && !update && !requested
+                    && newer(releaseVersion, installedVersion);
+            if (dataChanged) {
+                log.info("patch data changed since the shader was written; a release is pending");
+            } else if (packNewer) {
+                log.info("packs: " + releaseVersion + " is published, " + installedVersion
+                        + " is installed");
             }
-            // The state only knows what the last run saw. Ask the host whether a newer pack release
-            // exists, so the window opens on the first launch after a release rather than one launch
-            // later. Offline, the state's verdict stands.
-            if (current && !update && !requested) {
-                String published = publishedVersion();
-                String installed = state.getProperty("packVersion", "");
-                if (installed.isEmpty()) installed = state.getProperty("availableVersion", "");
-                if (newer(published, installed)) {
-                    log.info("packs: " + published + " is published, " + installed
-                            + " is installed; handing over");
-                    // the window reads these to say "update <version> available" and label the
-                    // button Update, instead of offering a plain reinstall
-                    state.setProperty("updateAvailable", "true");
-                    state.setProperty("availableVersion", published);
-                    saveState(gameDir, state);
-                    current = false;
-                }
+            String releaseId = (dataChanged || packNewer)
+                    ? Patcher.releaseId(releaseVersion, dataNow) : "";
+            if (!releaseId.isEmpty() && Patcher.skippedReleases(gameDir.toPath()).contains(releaseId)) {
+                log.info("release " + releaseId + " skipped by request; not handing over");
+                state.setProperty("pendingRelease", releaseId);
+                state.setProperty("releaseSkipped", "true");
+                state.setProperty("updateAvailable", "false");
+                saveState(gameDir, state);
+                return;
+            }
+            state.setProperty("releaseSkipped", "false");
+            if (!releaseId.isEmpty()) {
+                log.info("release " + releaseId + " is pending; handing over");
+                // the window reads these to say "update <version> available", label the button
+                // Update, and offer to ignore this release
+                state.setProperty("pendingRelease", releaseId);
+                state.setProperty("availableVersion", releaseVersion);
+                if (packNewer) state.setProperty("updateAvailable", "true");
+                saveState(gameDir, state);
+                current = false;
             }
             log.info("state: status=" + status + " update=" + update + " requested=" + requested
                     + " attempted=" + attempted + " launcher=" + (launcher != null));

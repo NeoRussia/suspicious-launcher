@@ -43,6 +43,13 @@ public final class CorePlan {
         boolean requested = "true".equals(state.getProperty("installOnNextStart"));
         boolean attempted = "true".equals(state.getProperty(ATTEMPTED));
 
+        // A release the player skipped is not work: the window stays away, and patching in this
+        // process would apply the very release they declined. An explicit request outranks it, and
+        // a shader that has gone missing arrives here as a non-current status, so repairs still run.
+        if (current && !requested && "true".equals(state.getProperty("releaseSkipped"))) {
+            return Action.NOTHING;
+        }
+
         // A rebuild is work too: the shader still matches its recorded hash, but it was patched from
         // older data, so the release's new shader edits have not arrived yet.
         if (current && !update && !requested && !staleShader) return Action.NOTHING;

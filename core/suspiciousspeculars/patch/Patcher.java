@@ -44,6 +44,9 @@ public final class Patcher {
 
     public static final String STATE_NAME = "suspicious-speculars.properties";
 
+    /** Releases the player asked not to be offered again; ids come from {@link #releaseId}. */
+    public static final String SKIPPED_RELEASES = "skippedReleases";
+
     /** Where a missing prerequisite is fetched from; the window shows these as blue links. */
     public static final String URL_CLEANROOM = "https://github.com/CleanroomMC/Cleanroom/releases/latest";
     public static final String URL_DEMONICA = "https://github.com/ndellagrotte/Demonica/releases/latest";
@@ -331,6 +334,13 @@ public final class Patcher {
                 && sha256(base).equals(state.getProperty("baseHash"))
                 && dataVersion.equals(state.getProperty("dataVersion"));
 
+        // A release the player skipped is left alone: the shader is current with what is installed,
+        // and applying the newer packs would be exactly the update they declined.
+        boolean releaseSkipped = shaderCurrent && "true".equals(state.getProperty("releaseSkipped"));
+        if (releaseSkipped) {
+            say("release " + state.getProperty("pendingRelease", "") + " skipped by request");
+        }
+
         if (shaderCurrent) {
             outputDataVersion = dataVersion;
             say("shader: current");
@@ -362,9 +372,12 @@ public final class Patcher {
 
         // The pack step runs even when the shader is current: a pack update is a manifest change,
         // not a shader change, and must not be masked by "nothing to do".
-        boolean packsOk = packMode == PackMode.INSTALL
-                ? installPacks(resourcepacks, options)
-                : checkPacks(resourcepacks);
+        boolean packsOk = true;
+        if (!releaseSkipped) {
+            packsOk = packMode == PackMode.INSTALL
+                    ? installPacks(resourcepacks, options)
+                    : checkPacks(resourcepacks);
+        }
 
         // The shader loader is a dependency of the shader, not a pack: fetch it once, pinned and
         // hash-checked, only when mods/ has none. It loads on the next start - the same launch the
@@ -825,6 +838,8 @@ public final class Patcher {
             packVersion = manifest.version;
             updateAvailable = false;
             availableVersion = packVersion;
+            // the release is installed now, so whatever was skipped no longer applies to it
+            clearSkippedRelease(gameDir, releaseId(packVersion, dataVersion()));
         }
         return ok;
     }
@@ -1125,6 +1140,82 @@ public final class Patcher {
     }
 
     /**
+     * Identity of a published release: the pack version it carries plus the patch data it ships.
+     * A release that changes either half gets a different id, which is what makes the ignore list
+     * "this release only" rather than "never again".
+     */
+    public static String releaseId(String packVersion, String dataVersion) {
+        String version = packVersion == null || packVersion.trim().isEmpty() ? "-" : packVersion.trim();
+        String data = dataVersion == null || dataVersion.trim().isEmpty() ? "-" : dataVersion.trim();
+        if (data.length() > 8) data = data.substring(0, 8);
+        return version + "+" + data;
+    }
+
+    /** Releases the player asked to be left alone; empty when none. */
+    public static List<String> skippedReleases(Path gameDir) {
+        List<String> ids = new ArrayList<String>();
+        try {
+            String list = loadState(stateFile(gameDir)).getProperty(SKIPPED_RELEASES, "");
+            for (String id : list.split(",")) {
+                if (!id.trim().isEmpty() && !ids.contains(id.trim())) ids.add(id.trim());
+            }
+        } catch (IOException ignored) {
+            // an unreadable state lists nothing; the release is simply offered again
+        }
+        return ids;
+    }
+
+    /** Adds {@code id} to the ignore list and marks this run's offer as declined. */
+    public static void skipRelease(Path gameDir, String id) throws IOException {
+        if (id == null || id.trim().isEmpty()) return;
+        Path file = stateFile(gameDir);
+        Properties state = loadState(file);
+        List<String> ids = new ArrayList<String>(skippedReleases(gameDir));
+        ids.remove(id.trim());
+        ids.add(id.trim());
+        while (ids.size() > 20) ids.remove(0);
+        StringBuilder list = new StringBuilder();
+        for (String each : ids) {
+            if (list.length() > 0) list.append(",");
+            list.append(each);
+        }
+        state.setProperty(SKIPPED_RELEASES, list.toString());
+        state.setProperty("releaseSkipped", "true");
+        state.setProperty("updateAvailable", "false");
+        saveState(file, state);
+    }
+
+    /** Forgets a release id once that release has been installed. */
+    public static void clearSkippedRelease(Path gameDir, String id) {
+        if (id == null || id.trim().isEmpty()) return;
+        try {
+            Path file = stateFile(gameDir);
+            Properties state = loadState(file);
+            List<String> ids = new ArrayList<String>(skippedReleases(gameDir));
+            if (!ids.remove(id.trim())) return;
+            StringBuilder list = new StringBuilder();
+            for (String each : ids) {
+                if (list.length() > 0) list.append(",");
+                list.append(each);
+            }
+            state.setProperty(SKIPPED_RELEASES, list.toString());
+            state.remove("releaseSkipped");
+            state.remove("pendingRelease");
+            saveState(file, state);
+        } catch (IOException ignored) {
+            // a state that cannot be written only means the id is offered again
+        }
+    }
+
+    /** Writes a state file as it is; the window uses this to record a skip. */
+    public static void saveState(Path file, Properties state) throws IOException {
+        Files.createDirectories(file.getParent());
+        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+            state.store(w, "Suspicious Speculars");
+        }
+    }
+
+    /**
      * Records the outcome so the in-game screen and the next run can see what happened.
      * {@code checkOnLaunch} is the user's toggle and is never overwritten here.
      */
@@ -1170,6 +1261,10 @@ public final class Patcher {
         // time a run records a verdict. Leaving it set meant one failed spawn (or a window closed
         // early) could disable the window for every later launch, which then only patched silently.
         state.setProperty("relaunchAttempted", "false");
+        if (INSTALLED.equals(status)) {
+            state.remove("releaseSkipped");
+            state.remove("pendingRelease");
+        }
         if (CURRENT.equals(status)) {
             state.setProperty("pendingRestart", "false");
         }

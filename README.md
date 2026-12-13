@@ -57,6 +57,10 @@ Afterwards:
   fetched and applied through the window. A shader written by an older installer is patched again on the next
   launch, so release fixes arrive without deleting anything. A window opened by hand closes without starting
   anything; one the mod opened gives the launch back even when the run changed nothing.
+- **A release can be skipped.** The band offers `skip this version` under an update; clicking it records the
+  release id (`<pack version>+<patch hash>`) in `skippedReleases` in the state file and hands the launch
+  back. The window stays away until a release with a different id is published, and an explicit install
+  (`/suspiciousspeculars install`, `--force`) clears the id.
 - **A file that has gone missing counts as work**, so a half-deleted setup is repaired on the next launch
   instead of being treated as done.
 - An error anywhere ends in the band with the reason, `status=error` in the state file, and an ERROR line in
