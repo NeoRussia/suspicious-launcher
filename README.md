@@ -5,19 +5,14 @@
 *Shape: [ArchitectureCraft: Renovated](https://github.com/NeoRussia/ArchitectureCraft-Renovated). The prismatic film over it is the shader's.*
 
 Installer for the **Suspicious Speculars** shader pack: a Forge 1.12.2 mod with a coremod hand-over, the
-patch data it applies, and the Swing launcher window it ships.
+patch data it applies, and the Swing window it ships. The repository and artifact names keep their historic
+`suspicious-launcher` / `suspicious-speculars`, also known as "SUSY Shader Option".
 
-The repository and artifact names keep their historic `suspicious-launcher` / `suspicious-speculars`
-also known as "SUSY Shader Option".
-
-**Download** the jar from [Releases](https://github.com/NeoRussia/suspicious-launcher/releases/latest)
-and drop it into `mods\`. Requirements and behaviour are below; the window itself states anything that is
-missing before it installs.
-
-It is not the resource packs and not the shader. Both the packs and the shader patch are published in
-[NeoRussia/suspicious-speculars](https://github.com/NeoRussia/suspicious-speculars) and fetched from
-there; the shader base is fetched from its own author. Nothing of theirs is redistributed here, and a
-shader change reaches an installed game without a release of this jar.
+**Download** the jar from [Releases](https://github.com/NeoRussia/suspicious-launcher/releases/latest) and
+drop it into `mods\`. It is not the packs and not the shader: both are published in
+[NeoRussia/suspicious-speculars](https://github.com/NeoRussia/suspicious-speculars) and fetched from there,
+and the Eclipse base from its own author. Nothing of theirs is redistributed here, and a shader change
+reaches an installed game without a release of this jar.
 
 ## Screenshots
 
@@ -29,48 +24,43 @@ shader change reaches an installed game without a release of this jar.
 
 | | |
 |---|---|
-| **Eclipse-SUSY** shader pack | A custom edit of Eclipse, patched at install time from the author's `e89e6c6` archive (132 line edits over 28 files, 28 stock files copied and 458 added), with the pack's `SUSY` option profile applied: LPV on with coloured candles, a tuned light floor, bloom, no oversaturation |
-| **Suspicious Speculars** | The main resource pack: labPBR specular maps (`_s`) for GregTech and SUSY blocks and machines |
+| **Eclipse-SUSY** shader pack | Eclipse patched at install time from the author's `e89e6c6` archive (132 line edits over 28 files, 28 stock files copied, 458 added), with the pack's `SUSY` profile: LPV on with coloured candles, a tuned light floor, bloom, no oversaturation |
+| **Suspicious Speculars** | labPBR specular maps (`_s`) for GregTech and SUSY blocks and machines |
 | **Suspicious Speculars – Eclipse Addon** | Extra maps for blocks the main pack leaves alone |
-| **goog-companion** | Installed from the patch data into `mods/` as `goog-companion-<version>.jar`, the version taken from the jar's own `mcmod.info`; it feeds the shader pack the floodfill markers for lights the terrain pass cannot see (ProjectRed colours, held lamps, invisible light blocks). One copy only - an older jar is removed on update, and a jar deleted by hand is put back on the next run, because the markers depend on it |
-| **Demonica `0.9.1`** | Fetched only when the instance has none - it is what runs shader packs on 1.12.2 Cleanroom. A fixed asset, SHA-256 verified; an existing Demonica is never replaced |
+| **goog-companion** | `goog-companion-<version>.jar` in `mods/`, version read from its `mcmod.info`. It submits the floodfill markers the terrain pass cannot see: ProjectRed colours, held lamps, invisible lights. One copy only; a jar deleted by hand is put back, because the markers depend on it |
+| **Demonica `0.9.1`** | Fetched only when the instance has none - it is what runs shader packs on 1.12.2 Cleanroom. SHA-256 verified; an existing Demonica is never replaced |
 
 Nothing is overwritten that the installer did not put there.
 
 ## How it behaves
 
-First launch of a Cleanroom instance:
+First launch on a Cleanroom instance:
 
-1. the coremod runs before FML constructs any mod (~5–8 s into the launch), unpacks the launcher,
-   ensures the patch data in `config\suspicious-speculars\patch\`, and hands over;
-2. the window opens at 528×498 and states what is missing — Cleanroom, Demonica, or a mod that cannot
-   work next to Demonica (OptiFine, Nothirium: named, never removed);
-3. **Install** fetches the Eclipse archive when `shaderpacks\` has none, applies the edits into
-   `Eclipse-SUSY.zip`, installs the two packs (SHA-256 checked), fetches the pinned Demonica into
-   `mods\` if needed, writes the SUSY option set and points Demonica at the result;
-4. **Continue** relaunches the instance through the launcher's own CLI. On launchers with no external
-   launch path (CurseForge and friends) it asks for a press of Play instead;
-5. every later launch is dormant: when the recorded state still matches what is on disk, no window opens
-   and nothing is downloaded.
+1. the coremod runs before FML constructs any mod (~5–8 s into the launch), unpacks the launcher, ensures
+   the patch data in `config\suspicious-speculars\patch\`, and hands over;
+2. the window opens at 528×498 and names what is missing: Cleanroom, Demonica, or a mod that cannot work
+   next to Demonica;
+3. **Install** fetches the Eclipse archive when `shaderpacks\` has none, writes `Eclipse-SUSY.zip`, installs
+   both packs (SHA-256 checked), fetches the pinned Demonica if needed, writes the SUSY option set and points
+   Demonica at the result;
+4. **Continue** relaunches through the launcher's own CLI; on launchers with no external launch path
+   (CurseForge and friends) it asks for a press of Play instead;
+5. every later launch is dormant: while the recorded state matches the disk, no window opens and nothing is
+   downloaded.
 
 Afterwards:
 
-- **A pack release is offered, not applied behind your back.** The coremod compares the published
-  `packs.txt` version with the installed one; when a newer release exists the window names it —
-  `update 2026-12-12.6 available` — with an **Update** button, and Continue relaunches into it.
-- **A shader change arrives the same way.** The patch definition is published beside the packs as
-  `patch\patch.txt`; each start compares its identity with what is installed, and a newer one is
-  fetched and applied during that launch through the window, so the shader is never rebuilt
-  mid-session.
-- **A changed shader patch rebuilds the shader.** If the shader on disk was written by an older
-  installer, it is patched again on the launch after an update, so a release's material fixes arrive
-  without deleting anything. A window opened by hand closes without starting anything; one the mod
-  opened gives the launch back even when the run changed nothing.
-- **A file that has gone missing counts as work**, so a half-deleted setup is repaired on the next
-  launch instead of being treated as done.
-
-An error anywhere ends in the band with the reason, `status=error` in the state file, and an ERROR line in
-the client log.
+- **A pack release is offered, not applied behind your back.** The coremod compares the published `packs.txt`
+  version with the installed one; a newer release is named in the window (`update 2026-12-12.6 available`)
+  with an **Update** button, and Continue relaunches into it.
+- **A shader change arrives the same way.** `patch\patch.txt` is compared at every start; a newer one is
+  fetched and applied through the window. A shader written by an older installer is patched again on the next
+  launch, so release fixes arrive without deleting anything. A window opened by hand closes without starting
+  anything; one the mod opened gives the launch back even when the run changed nothing.
+- **A file that has gone missing counts as work**, so a half-deleted setup is repaired on the next launch
+  instead of being treated as done.
+- An error anywhere ends in the band with the reason, `status=error` in the state file, and an ERROR line in
+  the client log.
 
 ## In game
 
@@ -87,66 +77,59 @@ the client log.
 
 - **labPBR specular on GregTech and SUSY blocks** — metals, coils, casings, glass, fluids — generated per
   texture rather than guessed per block name.
-- **Connector-textured blocks get maps at the texture's own size.** CTM indexes a specular map by the
-  tile's uv sub-rect, so a downsampled map puts gloss and glow a quarter out of register; the maps here
-  are generated at the sheet size, which is what keeps coil walls and connected glass from glowing in
-  small squares at their tile corners.
-- **Pipes, cables and bare wires** get their material from block ids, because GregTech's renderers never
-  reach the sprite pass their `_s` maps would be read from.
+- **Connector-textured blocks get maps at the sheet size.** CTM indexes a specular map by the tile's uv
+  sub-rect, so a downsampled map puts gloss and glow out of register; sheet-size maps keep coil walls and
+  connected glass from glowing in squares at their tile corners.
+- **Pipes, cables and bare wires** get their material from block ids, because GregTech's renderers never reach
+  the sprite pass their `_s` maps would be read from.
 - **Treated wood** reads as sealed wood rather than a white highlight.
 
 ## Requirements
 
 | | |
 |---|---|
-| Cleanroom | 0.7.4 or newer — **Demonica's** build pin (`cleanroom_version = 0.7.4-alpha` in its `gradle.properties`), because its GL-state tracking follows the window path Cleanroom 0.7.4 introduced. Tested here on 0.7.14-alpha only |
+| Cleanroom | 0.7.4 or newer — Demonica's own build pin, whose GL-state tracking follows the path Cleanroom 0.7.4 introduced. Tested here on 0.7.14-alpha only |
 | Demonica | `0.9.1` is fetched when missing; an existing one is used as it is |
 | Launcher | any; MultiMC-family launchers (Prism, PolyMC, MultiMC) get the automatic relaunch |
-| Excluded | OptiFine and Nothirium cannot work alongside Demonica. They are detected and named only, never disabled or deleted |
+| Excluded | OptiFine and Nothirium cannot work alongside Demonica. Detected and named only, never disabled or deleted |
 | Java | the launcher is Java 8 bytecode and runs on the instance's own JVM |
 
-The installer itself applies no Cleanroom version gate: `Patcher.detectPrerequisites` only asks whether
-Cleanroom is there (the relauncher jar, the loader itself, or the instance's `patches\net.minecraftforge.json`).
-The 0.7.4 floor belongs to Demonica, which is what the shader actually runs on.
+The installer gates nothing: it asks only whether Cleanroom is there (the relauncher jar, the loader, or
+`patches\net.minecraftforge.json`). The 0.7.4 floor is Demonica's.
 
 ## Updating the installer
 
-Replace the jar in `mods\` with the new one. The next launch opens the window once, applies whatever
-changed, and relaunches. The installer does not update itself — a new release is downloaded and dropped in
-by hand. Pack updates are separate and are offered in game as above. Notes for each release live in
-[`docs/releases`](docs/releases).
+Replace the jar in `mods\` with the new one: the next launch opens the window once, applies whatever changed,
+and relaunches. The installer does not update itself. Pack updates are separate and offered in game as above.
+Notes for each release live in [`docs/releases`](docs/releases).
 
 ## Troubleshooting
 
-- **No window on a launch where you expected one** — the installer found nothing to do, or the check at
-  start-up is off (`/suspiciousspeculars status` says which). The installer writes a transcript to
-  `logs\suspicious-speculars.log`, one block per run; the window's own output goes to
-  `logs\suspicious-speculars-launcher.log`.
+- **No window where you expected one** — nothing to do, or the start-up check is off (`/suspiciousspeculars
+  status` says which). The transcript is `logs\suspicious-speculars.log`, one block per run; the window's own
+  output is `logs\suspicious-speculars-launcher.log`.
 - **A red line naming OptiFine or Nothirium** — remove that jar; Demonica cannot work beside either.
 - **A second shader pack in `shaderpacks\`** — reported as a conflict rather than picked for you.
-- **Offline** — a fresh install uses the pack manifest and patch data bundled in the jar; an existing
-  install keeps the patch it has and nothing is rebuilt. Only host-only pack or shader releases
-  wait for a connection.
-- **Check at start-up turned off** — nothing is checked, fetched, repaired or rebuilt at launch, and
-  `install` patches with the data already on disk. `/suspiciousspeculars toggle` turns it back on;
-  the next launch catches up.
-- **No progress bar for the Eclipse download** — the band reports what was fetched once it finishes, and
-  the transcript has the rest.
+- **Offline** — a fresh install uses the manifest and patch data bundled in the jar; an existing install keeps
+  what it has. Only host-only pack or shader releases wait for a connection.
+- **Check at start-up off** — nothing is checked, fetched, repaired or rebuilt at launch, and `install` patches
+  from the data already on disk. `/suspiciousspeculars toggle` turns it back on; the next launch catches up.
+- **No progress bar for the Eclipse download** — the band reports what was fetched once it finishes, and the
+  transcript has the rest.
 - **A file added to `config\suspicious-speculars\patch\` disappears** — a fetched patch replaces that
-  directory as a whole, so nothing added inside it survives an update. Overrides belong outside the
-  data: `patch.url` beside it (patch manifest) or `manifest.url` inside it (pack manifest, preserved
-  across a swap), or the `suspiciousspeculars.patchUrl` / `suspiciousspeculars.manifestUrl` system
-  properties.
+  directory as a whole. Overrides belong outside the data: `patch.url` beside it (patch manifest) or
+  `manifest.url` inside it (pack manifest, preserved across a swap), or the `suspiciousspeculars.patchUrl` /
+  `suspiciousspeculars.manifestUrl` system properties.
 
-To reset an instance to a first install, delete the paths listed under [What it writes into an
-instance](#what-it-writes-into-an-instance) and leave the mod jar in `mods\`.
+To reset an instance to a first install, delete the paths under
+[What it writes into an instance](#what-it-writes-into-an-instance) and leave the mod jar in `mods\`.
 
 ## Build
 
-The launcher jar is embedded in the mod jar, so the order matters and `dist\` must be populated first:
+The launcher jar is embedded in the mod jar, so `dist\` must be populated first:
 
 ```powershell
-# 0. the patch data, from the shader workspace (build_edits.py) — also publishes patch\ and packs.txt
+# 0. the patch data, from the shader workspace - also publishes patch\ and packs.txt
 py patcher\bundle.py
 
 # 1. the window (Java 8; set JAVA8_HOME, or Zulu 8 is found at C:\Program Files\Zulu\zulu-8)
@@ -158,37 +141,29 @@ gradle build --offline
 # -> mod\build\libs\suspicious-speculars-<version>.jar
 ```
 
-Both front ends compile `core\`: rebuild the window whenever the patcher changes, or an old copy
-applies patches with rules it does not understand.
+The mod and the window both compile `core\`: rebuild the window whenever the patcher changes, or an old copy
+applies patches with rules it does not understand. `mod\build.number` advances on every jar build; a release
+build carries the plain version instead (`0.1.7`).
 
-The build number in `mod\build.number` advances on every successful jar build; a release build carries the
-plain version instead (`0.1.6`).
+`launcher\build.ps1` without `-NoDiff` also runs the window's pixel gate, which lives beside this tree
+(`Work\launcher\harness`, not in this repository); with no harness it builds and reports that.
 
-`launcher\build.ps1` without `-NoDiff` also runs the window's pixel gate, which lives in the development
-workspace beside this tree (`Work\launcher\harness`, not in this repository) and prints
-`no harness beside this repo` when it is absent.
+`patcher\data\` is generated by `build_edits.py` and packed by `bundle.py`, and is not committed. The bundle is
+published to `suspicious-speculars` under `patch\` (what a running install reads); the copy in the jar is only
+the offline fallback. Regenerating it needs the shader workspace, not this repository.
 
-`patcher\data\` — the patch definition, our added files and the SUSY option seed — is generated
-from the shader workspace by `build_edits.py` and packed by `bundle.py`. It is not committed here: the
-same bundle is published to `suspicious-speculars` under `patch\`, which is what a running install
-reads, and the copy inside the jar is only the offline fallback. Regenerating it needs that workspace,
-not this repository.
-
-The patch carries **none of Eclipse's code**. A stock file we modify is stored as line edits, of which
-only the inserted lines are written; a stock file we need under another name (the per-dimension shadow
-shaders) is stored as `COPY` plus edits, and the applier takes the bytes from the player's own Eclipse
-archive. What ships here is our own lines and our own files.
+The patch carries **none of Eclipse's code**: a stock file we modify is stored as line edits, and one we need
+under another name as `COPY` plus edits, with the bytes taken from the player's own archive.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `core\suspiciousspeculars\patch\` | the patcher: no Forge, no Minecraft, shared by every front end |
+| `core\suspiciousspeculars\patch\` | the patcher: no Forge, no Minecraft, shared by both front ends |
 | `mod\src\main\java\suspiciousspeculars\` | the Forge mod and the `FMLCorePlugin` hand-over |
 | `launcher\src\` | the Swing window: drawing, font, state machine |
 | `launcher\ui\` | the window's art, font sheet and sound cue, packaged into the jar |
-| `patcher\data\` | generated by `build_edits.py`, not committed: `patch.txt`, our added files, `susy-options.txt` |
-| `patcher\build_edits.py`, `bundle.py` | regenerate that data, pack it, and publish `patch\` + `packs.txt` to the shader repository |
+| `patcher\` | `build_edits.py`, `apply.py`, `bundle.py`: regenerate the patch data, pack it, publish `patch\` and `packs.txt` |
 | `dist\`, `mod\build\` | build output (not committed) |
 
 ## What it writes into an instance
@@ -207,16 +182,13 @@ archive. What ships here is our own lines and our own files.
 
 ## Licence
 
-GPL-3.0-or-later — see [`LICENSE`](LICENSE). In short: use, modify and redistribute freely, but a
-distributed fork must stay under the same licence and carry its source.
-
-Contributions are expected to follow the pack's `AI_POLICY.md`: disclose AI assistance, and have a human
-owner who can explain the change.
+GPL-3.0-or-later — see [`LICENSE`](LICENSE). Use, modify and redistribute freely, but a distributed fork must
+stay under the same licence and carry its source.
 
 ## AI disclosure
 
 Built with AI assistance: the implementation — patcher, mod, coremod, window, tests and docs — was written
-largely with the assistance of an AI coding agent (OpenCode, running a DeepSeek model) working from the
-maintainer's design and decisions. The visual design, art, shader work, releases and in-game testing are
-human, and no AI-generated textures, models or audio are included. The maintainer owns the code and can
-explain it.
+largely by an AI coding agent (OpenCode, running a DeepSeek model) from the maintainer's design and decisions.
+The visual design, art, shader work, releases and in-game testing are human, and no AI-generated textures,
+models or audio are included. Contributions follow the pack's `AI_POLICY.md`; the maintainer owns the code
+and can explain it.
