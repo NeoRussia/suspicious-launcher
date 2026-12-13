@@ -32,7 +32,7 @@ shader change reaches an installed game without a release of this jar.
 | **Eclipse-SUSY** shader pack | A custom edit of Eclipse, patched at install time from the author's `e89e6c6` archive (132 line edits over 28 files, 28 stock files copied and 458 added), with the pack's `SUSY` option profile applied: LPV on with coloured candles, a tuned light floor, bloom, no oversaturation |
 | **Suspicious Speculars** | The main resource pack: labPBR specular maps (`_s`) for GregTech and SUSY blocks and machines |
 | **Suspicious Speculars – Eclipse Addon** | Extra maps for blocks the main pack leaves alone |
-| **goog-companion** | Installed from the patch data into `mods/` as `goog-companion-<hash>.jar`; it feeds the shader pack the floodfill markers for lights the terrain pass cannot see (ProjectRed colours, held lamps, invisible light blocks). One copy only - an older jar is removed on update - and deleting `goog-companion-*.jar` opts out |
+| **goog-companion** | Installed from the patch data into `mods/` as `goog-companion-<version>.jar`, the version taken from the jar's own `mcmod.info`; it feeds the shader pack the floodfill markers for lights the terrain pass cannot see (ProjectRed colours, held lamps, invisible light blocks). One copy only - an older jar is removed on update, and a jar deleted by hand is put back on the next run, because the markers depend on it |
 | **Demonica `0.9.1`** | Fetched only when the instance has none - it is what runs shader packs on 1.12.2 Cleanroom. A fixed asset, SHA-256 verified; an existing Demonica is never replaced |
 
 Nothing is overwritten that the installer did not put there.
@@ -204,6 +204,7 @@ archive. What ships here is our own lines and our own files.
 | `shaderpacks\Eclipse-*.zip`, `Eclipse-SUSY.zip.txt` | fetched base, patched shader, saved options |
 | `resourcepacks\Suspicious Speculars*.zip` | the two packs |
 | `mods\Demonica-0.9.1.jar` | the pinned release, fetched only when the instance has no Demonica |
+| `mods\goog-companion-<version>.jar` | the companion from the patch data, one copy, replaced by hash |
 | `options.txt` | both packs enabled in `resourcePacks` |
 | `logs\suspicious-speculars.log`, `suspicious-speculars-launcher.log` | transcript and window log |
 

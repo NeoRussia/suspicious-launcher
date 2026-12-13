@@ -735,6 +735,29 @@ public final class Launcher {
             synchronized (fetched) {
                 fetched.add(new String[]{"Demonica", version + " installed"});
             }
+        } else if (text.startsWith("companion: ")) {
+            // "up to date 0.1.0" or "installed 0.1.0"; the version comes from the jar's own
+            // mcmod.info, so the row says what is in mods/ rather than what we hoped was there
+            String rest = text.substring("companion: ".length()).trim();
+            String detail = null;
+            if (rest.startsWith("up to date ")) {
+                detail = rest.substring("up to date ".length()).trim() + " up to date";
+            } else if (rest.startsWith("installed ")) {
+                detail = rest.substring("installed ".length()).trim() + " installed";
+            } else if (rest.startsWith("would install ")) {
+                detail = rest.substring("would install ".length()).trim() + " (dry run)";
+            }
+            if (detail != null) {
+                synchronized (fetched) {
+                    // an install this run is the thing the player should see first: the band is only
+                    // three lines and collapses the rest into "+N more installed"
+                    if (rest.startsWith("installed ")) {
+                        fetched.add(0, new String[]{"Goog Companion", detail});
+                    } else {
+                        fetched.add(new String[]{"Goog Companion", detail});
+                    }
+                }
+            }
         } else if (text.startsWith("packs: ") && text.contains(".zip")) {
             // one line per pack: "packs: <name>.zip up to date (hash)" or "... installed", and the
             // download's own "packs: fetched <name>.zip (KB)" - strip the verb so the band shows the

@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -417,6 +419,10 @@ public final class Patcher {
                 say("restart the game to apply");
             } else if (updateAvailable) {
                 say("shader applies now; the pack update waits for /suspiciousspeculars update");
+            } else if (companionInstalled) {
+                // written before the game loads its mods, so this launch is the one that gets it -
+                // but "nothing to do" would deny that anything happened
+                say("companion installed; this launch loads it");
             } else if (shaderCurrent) {
                 say("nothing to do");
             } else {
@@ -435,8 +441,10 @@ public final class Patcher {
      * {@code companion/goog-companion.jar} is skipped, so older data cannot break an install.
      *
      * <p>One jar only: Forge would load two copies of the same mod id. Older copies are deleted
-     * after the new one is in place, and the file name carries the first eight hex digits of its
-     * sha256 so an unchanged jar is never rewritten.
+     * after the new one is in place. The file name carries the version the jar itself declares in
+     * {@code mcmod.info}, so {@code mods/} says what is installed; the bytes are compared by sha256
+     * rather than the name, so a rebuild of the same version is replaced in place and a new version
+     * gets a new file while the old one goes.
      */
     private void installCompanion() throws IOException {
         Path source = dataDir.resolve("companion").resolve(COMPANION);
@@ -444,10 +452,13 @@ public final class Patcher {
             return;
         }
         String digest = sha256(source);
+        String version = companionVersion(source);
+        String label = version.isEmpty() ? digest.substring(0, 8) : version;
         Path mods = gameDir.resolve("mods");
-        Path target = mods.resolve(COMPANION_PREFIX + digest.substring(0, 8) + ".jar");
+        Path target = mods.resolve(COMPANION_PREFIX + label + ".jar");
 
         if (Files.isRegularFile(target) && digest.equalsIgnoreCase(sha256(target))) {
+            say("companion: up to date " + label);
             return;
         }
         if (dryRun) {
@@ -460,7 +471,7 @@ public final class Patcher {
         Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
         Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
         companionInstalled = true;
-        say("companion: installed " + target.getFileName());
+        say("companion: installed " + label);
 
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(mods, COMPANION_PREFIX + "*.jar")) {
             for (Path other : stream) {
@@ -469,6 +480,41 @@ public final class Patcher {
                     say("companion: removed " + other.getFileName());
                 }
             }
+        }
+    }
+
+    /**
+     * The companion's own version, read from the {@code mcmod.info} it ships with: the jar in the
+     * patch data is the one source of truth, so there is no version to keep in step by hand. Falls
+     * back to an empty string when the file is missing, unparseable or still carries a build token,
+     * and the caller then names the jar by its hash instead.
+     */
+    private static String companionVersion(Path jar) {
+        try (ZipFile zip = new ZipFile(jar.toFile())) {
+            ZipEntry entry = zip.getEntry("mcmod.info");
+            if (entry == null) {
+                return "";
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (InputStream in = zip.getInputStream(entry)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) > 0) {
+                    bytes.write(buffer, 0, read);
+                }
+            }
+            Matcher m = Pattern.compile("\"version\"\\s*:\\s*\"([^\"]+)\"").matcher(bytes.toString("UTF-8"));
+            if (!m.find()) {
+                return "";
+            }
+            String version = m.group(1).trim();
+            if (version.isEmpty() || version.contains("${")) {
+                return "";
+            }
+            // a file name, not a path: no separators, no characters Windows refuses
+            return version.replaceAll("[^0-9A-Za-z._-]", "_");
+        } catch (IOException | RuntimeException ignored) {
+            return "";
         }
     }
 
